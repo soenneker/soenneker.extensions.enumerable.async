@@ -16,7 +16,15 @@ public static class AsyncEnumerableExtension
     /// <remarks>Does not maintain synchronization context</remarks>
     /// <returns>Iterates through the async enumerable, awaiting.</returns>
     [Pure]
-    public static async ValueTask<List<T>> ToList<T>(this IAsyncEnumerable<T> enumerable, CancellationToken cancellationToken = default)
+    public static ValueTask<List<T>> ToList<T>(this IAsyncEnumerable<T> enumerable, CancellationToken cancellationToken = default)
+    {
+        if (!cancellationToken.IsCancellationRequested && ReferenceEquals(enumerable, System.Linq.AsyncEnumerable.Empty<T>()))
+            return new ValueTask<List<T>>(new List<T>());
+
+        return Collect(enumerable, cancellationToken);
+    }
+
+    private static async ValueTask<List<T>> Collect<T>(IAsyncEnumerable<T> enumerable, CancellationToken cancellationToken)
     {
         int capacity = enumerable is ICollection<T> c ? c.Count : enumerable is IReadOnlyCollection<T> rc ? rc.Count : 0;
 
