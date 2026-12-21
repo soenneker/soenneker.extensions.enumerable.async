@@ -30,10 +30,16 @@ public static class AsyncEnumerableExtension
 
         var result = new List<T>(capacity);
 
-        await foreach (T item in enumerable.WithCancellation(cancellationToken)
-                                           .ConfigureAwait(false))
+        IAsyncEnumerator<T> iterator = enumerable.GetAsyncEnumerator(cancellationToken);
+        try
         {
-            result.Add(item);
+            while (await iterator.MoveNextAsync().ConfigureAwait(false))
+                result.Add(iterator.Current);
+        }
+        finally
+        {
+            if (iterator is not null)
+                await iterator.DisposeAsync().ConfigureAwait(false);
         }
 
         return result;
